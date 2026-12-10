@@ -1,0 +1,116 @@
+name: Revisar actualización de NewPipeExtractor
+
+on:
+  schedule:
+    # Diario a las 14:17 UTC (08:17 en Ciudad de México, UTC-6).
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Comparar con la última release de NewPipeExtractor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          current="$(tr -d '[:space:]' < extractor-version.txt)"
+          release_json="$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/TeamNewPipe/NewPipeExtractor/releases/latest)"
+          latest="$(printf '%s' "$release_json" | jq -r '.tag_name')"
+          release_url="$(printf '%s' "$release_json" | jq -r '.html_url')"
+
+          # Comparación semver numérica, normalizando la v inicial.
+          is_newer="$(CURRENT="$current" LATEST="$latest" python3 - <<'PY'
+          import os, re, sys
+
+          def parse(value):
+              value = value.strip()
+              if value[:1] in ("v", "V"):
+                  value = value[1:]
+              if not re.fullmatch(r"\d+(\.\d+)*", value):
+                  sys.exit(f"Versión no válida: {value!r}")
+              return [int(part) for part in value.split(".")]
+
+          current = parse(os.environ["CURRENT"])
+          latest = parse(os.environ["LATEST"])
+          length = max(len(current), len(latest))
+          current += [0] * (length - len(current))
+          latest += [0] * (length - len(latest))
+          print("true" if latest > current else "false")
+          PY
+          )"
+
+          {
+            echo "## NewPipeExtractor"
+            echo ""
+            echo "- Versión integrada en musicLINE: \`${current}\`"
+            echo "- Última release upstream: \`${latest}\`"
+            echo "- Release: ${release_url}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$is_newer" != "true" ]; then
+            echo "Sin novedad: musicLINE ya usa ${current} y upstream va en ${latest}."
+            echo "- Resultado: sin actualización nueva." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          title="NewPipeExtractor ${latest} disponible"
+          echo "Hay una versión nueva: ${current} -> ${latest}"
+
+          # Evitar duplicados: buscar un issue abierto con el mismo título.
+          existing="$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" \
+            | jq -r --arg title "$title" \
+              '[.[] | select(.pull_request == null and .title == $title)] | first | .html_url // empty')"
+
+          if [ -n "$existing" ]; then
+            echo "Ya existe un aviso abierto: ${existing}"
+            echo "- Resultado: aviso ya existente, no se creó otro." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          body="$(cat <<EOF
+          Salió una versión nueva de NewPipeExtractor y musicLINE todavía usa la anterior.
+
+          - Versión integrada en musicLINE: \`${current}\`
+          - Versión nueva upstream: \`${latest}\`
+          - Release: ${release_url}
+
+          Pasos para actualizar:
+
+          1. Actualizar la dependencia de NewPipeExtractor a ${latest} y revisar cambios incompatibles.
+          2. Compilar una nueva versión de musicLINE con el mismo paquete y la misma firma.
+          3. Subir el APK en base64 a \`releases/\` y actualizar \`version.json\` para que la app detecte la actualización.
+          4. Actualizar \`extractor-version.txt\` a ${latest}.
+          5. Cerrar este issue cuando la nueva musicLINE esté publicada.
+
+          Este monitor solo avisa: no actualiza el APK ni \`version.json\` automáticamente.
+          EOF
+          )"
+
+          payload="$(jq -n --arg title "$title" --arg body "$body" '{title: $title, body: $body}')"
+          created="$(curl -fsSL -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" \
+            -d "$payload" | jq -r '.html_url')"
+
+          echo "Aviso creado: ${created}"
+          echo "- Resultado: aviso creado en ${created}" >> "$GITHUB_STEP_SUMMARY"
