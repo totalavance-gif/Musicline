@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.1 — 2026-12-10
+
+- Cabecera renovada: se quita el avatar circular D y se muestra el nombre «musicLINE» en morado.
+- El acento principal de la interfaz queda morado.
+- Tocar el nombre musicLINE abre ajustes y actualizaciones.
+- Conserva chips, secciones, mini reproductor, barra inferior sin Premium y todas las funciones anteriores.
+
 ## 2.4.0 — 2026-12-10
 
 - Nuevo inicio oscuro: avatar circular D y chips Todas / Música / Podcasts / Audiolibros funcionales.

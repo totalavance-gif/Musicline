@@ -4,19 +4,24 @@ App Android personal para buscar y escuchar música, con interfaz oscura tipo ap
 
 ## Versión actual
 
-- **musicLINE 2.4.0** (`versionCode 6`)
+- **musicLINE 2.4.1** (`versionCode 7`)
 - Paquete interno: `com.daniel.musicpipe`
 - Android mínimo: 8.0 (`minSdk 26`)
 - Tamaño APK: 1565955 bytes
-- SHA-256 APK: `308f570293afdbdba2857ba340bca1401de2b74f3b55cb1872bd3e99ab0a420f`
+- SHA-256 APK: `0b131a72eda2569c4a01bc23e2faafc46520f2991a835281afa50b74e18b21c8`
 
 ## Actualizaciones dentro de la app
 
-La app consulta `version.json` en la raíz de este repositorio. El campo `apkUrl` apunta a `releases/musicline-2.4.0.apk.b64`, un APK codificado en base64 porque la publicación se hace con herramientas de texto. musicLINE lo descarga, lo decodifica en streaming, verifica SHA-256, paquete y versión, y abre el instalador de Android. Android siempre pide confirmación del usuario; no hay instalación silenciosa.
+La app consulta `version.json` en la raíz de este repositorio. El campo `apkUrl` apunta a `releases/musicline-2.4.1.apk.b64`, un APK codificado en base64 porque la publicación se hace con herramientas de texto. musicLINE lo descarga, lo decodifica en streaming, verifica SHA-256, paquete y versión, y abre el instalador de Android. Android siempre pide confirmación del usuario; no hay instalación silenciosa.
 
 Nota de nombre de repo: la v2.2.0 instalada consulta `raw.githubusercontent.com/totalavance-gif/musicline/main/version.json` en minúsculas, aunque el repo se llama `Musicline`. Tras subir hay que verificar que la URL en minúsculas responda 200; si no, la app instalada no detectará la actualización.
 
 Para publicar una versión nueva hay que subir el APK/base64, actualizar `version.json` con `versionName`, `versionCode`, `apkUrl`, `sha256`, `sizeBytes`, `changelog`, `mandatory`, `minSupportedVersionCode` y `publishedAt`, conservando el mismo paquete y la misma firma para actualizar encima.
+
+## Novedades 2.4.1 — cabecera musicLINE
+
+- Fuera el avatar D: la cabecera muestra el nombre «musicLINE» en morado y el acento principal queda morado.
+- Tocar el nombre abre ajustes y actualizaciones.
 
 ## Novedades 2.4.0 — nuevo inicio
 

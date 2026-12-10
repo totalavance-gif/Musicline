@@ -78,9 +78,8 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     private static final int SURFACE2 = Color.parseColor("#2A2A2A");
     private static final int TEXT = Color.parseColor("#FFFFFF");
     private static final int MUTED = Color.parseColor("#B3B3B3");
-    private static final int ACCENT = Color.parseColor("#22C55E");
-    private static final int ACCENT2 = Color.parseColor("#22C55E");
-    private static final int AVATAR = Color.parseColor("#F4511E");
+    private static final int ACCENT = Color.parseColor("#A855F7");
+    private static final int ACCENT2 = Color.parseColor("#C084FC");
 
     private static final String[] CATEGORIES = {
             "Todas", "Música", "Podcasts", "Audiolibros"
@@ -239,22 +238,20 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
 
-        // Encabezado tipo inicio: avatar D + chips (sin Premium)
+        // Encabezado tipo inicio: nombre musicLINE en morado + chips (sin Premium)
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(14), dp(12), dp(8), dp(8));
-        TextView avatar = text("D", 20, TEXT, true);
-        avatar.setGravity(Gravity.CENTER);
-        GradientDrawable avatarBg = new GradientDrawable();
-        avatarBg.setShape(GradientDrawable.OVAL);
-        avatarBg.setColor(AVATAR);
-        avatar.setBackground(avatarBg);
-        avatar.setContentDescription("Cuenta y ajustes de musicLINE");
-        avatar.setOnClickListener(v -> avatarMenu());
-        LinearLayout.LayoutParams avatarLp = new LinearLayout.LayoutParams(dp(44), dp(44));
-        avatarLp.rightMargin = dp(10);
-        header.addView(avatar, avatarLp);
+        TextView brand = text("musicLINE", 22, ACCENT, true);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        brand.setPadding(dp(2), dp(8), dp(6), dp(8));
+        brand.setContentDescription("musicLINE. Tocar para ajustes y actualizaciones");
+        brand.setOnClickListener(v -> avatarMenu());
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        brandLp.rightMargin = dp(8);
+        header.addView(brand, brandLp);
 
         chipsScroll = new HorizontalScrollView(this);
         chipsScroll.setHorizontalScrollBarEnabled(false);

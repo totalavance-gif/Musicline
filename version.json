@@ -1,12 +1,12 @@
 {
   "app": "musicLINE",
-  "versionName": "2.4.0",
-  "versionCode": 6,
-  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.4.0.apk.b64",
-  "sha256": "308f570293afdbdba2857ba340bca1401de2b74f3b55cb1872bd3e99ab0a420f",
+  "versionName": "2.4.1",
+  "versionCode": 7,
+  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.4.1.apk.b64",
+  "sha256": "0b131a72eda2569c4a01bc23e2faafc46520f2991a835281afa50b74e18b21c8",
   "sizeBytes": 1565955,
-  "changelog": "Nuevo inicio oscuro con avatar D, chips Todas/Música/Podcasts/Audiolibros, Escuchar ahora, tendencias y tarjetas Para entrar en ritmo. Barra Inicio/Buscar/Tu biblioteca/Crear, sin Premium. Conserva offline, velocidad y corrección -38.",
+  "changelog": "Cabecera renovada: fuera el avatar D, ahora se ve el nombre musicLINE en morado y el acento principal queda morado. Tocar el nombre abre ajustes y actualizaciones. Conserva todo lo demás, sin Premium.",
   "mandatory": false,
   "minSupportedVersionCode": 4,
-  "publishedAt": "2026-12-10T02:03:01-06:00"
+  "publishedAt": "2026-12-10T02:23:57-06:00"
 }
