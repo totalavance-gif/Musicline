@@ -5,7 +5,7 @@ Repo destino: `totalavance-gif/Musicline`, rama `main`.
 Archivos que van a `main` (todo el contenido de esta carpeta, solo texto):
 
 - `version.json` en la raíz — obligatorio, ahí lo busca la app.
-- `releases/musicline-2.3.0.apk.b64`
+- `releases/musicline-2.4.0.apk.b64`
 - `README.md`, `CHANGELOG.md`, `SUBIDA.md`
 - `AndroidManifest.xml`, `build.sh`, `src/`, `res/`, `test/`
 

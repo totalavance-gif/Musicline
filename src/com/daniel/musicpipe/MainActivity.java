@@ -73,24 +73,21 @@ import java.util.regex.Pattern;
  * YouTube Music) con búsqueda y audio reales vía NewPipeExtractor.
  */
 public class MainActivity extends Activity implements PlaybackService.Listener {
-    private static final int BG = Color.parseColor("#0F0F12");
-    private static final int SURFACE = Color.parseColor("#1C1C22");
-    private static final int SURFACE2 = Color.parseColor("#26262F");
+    private static final int BG = Color.parseColor("#000000");
+    private static final int SURFACE = Color.parseColor("#121212");
+    private static final int SURFACE2 = Color.parseColor("#2A2A2A");
     private static final int TEXT = Color.parseColor("#FFFFFF");
-    private static final int MUTED = Color.parseColor("#B3B3BC");
-    private static final int ACCENT = Color.parseColor("#8B5CF6");
-    private static final int ACCENT2 = Color.parseColor("#EC4899");
+    private static final int MUTED = Color.parseColor("#B3B3B3");
+    private static final int ACCENT = Color.parseColor("#22C55E");
+    private static final int ACCENT2 = Color.parseColor("#22C55E");
+    private static final int AVATAR = Color.parseColor("#F4511E");
 
     private static final String[] CATEGORIES = {
-            "Éxitos México", "Regional mexicano", "Pop en español", "Rock en español",
-            "Reguetón", "Baladas románticas", "Banda", "Corridos", "Lo-fi para estudiar",
-            "Clásicos en español"
+            "Todas", "Música", "Podcasts", "Audiolibros"
     };
     private static final String[] CATEGORY_QUERIES = {
-            "éxitos música mexicana 2026", "música regional mexicana éxitos",
-            "pop en español éxitos", "rock en español clásicos", "reguetón éxitos",
-            "baladas románticas en español", "banda sinaloense éxitos",
-            "corridos éxitos", "lo-fi hip hop para estudiar", "clásicos en español éxitos"
+            "éxitos música mexicana 2026", "éxitos música mexicana 2026",
+            "podcast en español episodios populares", "audiolibro completo en español"
     };
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -106,7 +103,14 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     private HorizontalScrollView chipsScroll;
     private LinearLayout searchRow;
     private EditText searchInput;
-    private TextView navHome, navSearch, navLibrary;
+    private TextView navHome, navSearch, navLibrary, navCreate;
+    private final java.util.List<TextView> chipViews = new ArrayList<>();
+    private int homeChip = 0;
+    private int homeToken = 0;
+    private List<Row> homeRows = new ArrayList<>();
+    private List<Song> homeListen = new ArrayList<>();
+    private List<Song> homeTrend = new ArrayList<>();
+    private List<Song> homeRhythm = new ArrayList<>();
     private TextView onlyDownloadedBtn;
     private String downloadFilterText = "";
     private int downloadStateFilter = -1; // -1 todas, 3 listas, 0-2/4 pendientes, 5 dañadas
@@ -117,6 +121,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     private static class Row {
         String kind; // header, action, song, playlist
         String label; String section; Song song; int playlistIndex = -1;
+        String subtitle; List<Song> songs;
         Row(String kind, String label, String section) {
             this.kind = kind; this.label = label; this.section = section;
         }
@@ -181,7 +186,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         if (store.onlyDownloaded()) {
             showOnlyDownloaded("Solo descargadas");
         } else {
-            loadRecommendations();
+            loadHomeFeed();
         }
         handleIncomingIntent(getIntent());
         Updater.checkAutomatically(this, store);
@@ -234,30 +239,52 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
 
-        // Encabezado
+        // Encabezado tipo inicio: avatar D + chips (sin Premium)
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(14), dp(16), dp(8));
-        TextView logo = text("♪", 26, ACCENT2, true);
-        header.addView(logo);
-        TextView appName = text(" musicLINE", 22, TEXT, true);
-        header.addView(appName, new LinearLayout.LayoutParams(0,
+        header.setPadding(dp(14), dp(12), dp(8), dp(8));
+        TextView avatar = text("D", 20, TEXT, true);
+        avatar.setGravity(Gravity.CENTER);
+        GradientDrawable avatarBg = new GradientDrawable();
+        avatarBg.setShape(GradientDrawable.OVAL);
+        avatarBg.setColor(AVATAR);
+        avatar.setBackground(avatarBg);
+        avatar.setContentDescription("Cuenta y ajustes de musicLINE");
+        avatar.setOnClickListener(v -> avatarMenu());
+        LinearLayout.LayoutParams avatarLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        avatarLp.rightMargin = dp(10);
+        header.addView(avatar, avatarLp);
+
+        chipsScroll = new HorizontalScrollView(this);
+        chipsScroll.setHorizontalScrollBarEnabled(false);
+        chipsRow = new LinearLayout(this);
+        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipsRow.setPadding(0, dp(2), dp(12), dp(2));
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            final int idx = i;
+            TextView chip = text(CATEGORIES[i], 15, TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(18), dp(10), dp(18), dp(10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(10);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> selectHomeChip(idx));
+            chipViews.add(chip);
+            chipsRow.addView(chip);
+        }
+        chipsScroll.addView(chipsRow);
+        header.addView(chipsScroll, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        onlyDownloadedBtn = text("⬇ Solo", 14, MUTED, true);
-        onlyDownloadedBtn.setBackground(rounded(SURFACE2, 16));
-        onlyDownloadedBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        onlyDownloadedBtn = text("⬇", 16, MUTED, true);
+        onlyDownloadedBtn.setGravity(Gravity.CENTER);
+        onlyDownloadedBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        onlyDownloadedBtn.setContentDescription("Solo descargadas");
         onlyDownloadedBtn.setOnClickListener(v -> toggleOnlyDownloaded());
         header.addView(onlyDownloadedBtn);
-        TextView gear = text("⚙", 20, MUTED, false);
-        gear.setPadding(dp(10), dp(4), dp(2), dp(4));
-        gear.setOnClickListener(v -> showSettings());
-        header.addView(gear);
-        TextView about = text("ⓘ", 20, MUTED, false);
-        about.setPadding(dp(10), dp(4), dp(2), dp(4));
-        about.setOnClickListener(v -> showAbout());
-        header.addView(about);
         col.addView(header);
+        refreshChips();
 
         // Buscador (visible en modo Buscar)
         searchRow = new LinearLayout(this);
@@ -303,28 +330,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         searchRow.addView(go, goLp);
         col.addView(searchRow);
 
-        // Chips de categorías (Inicio)
-        chipsScroll = new HorizontalScrollView(this);
-        chipsScroll.setHorizontalScrollBarEnabled(false);
-        chipsRow = new LinearLayout(this);
-        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipsRow.setPadding(dp(12), dp(2), dp(12), dp(8));
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            final int idx = i;
-            TextView chip = text(CATEGORIES[i], 14, TEXT, false);
-            chip.setBackground(rounded(SURFACE2, 18));
-            chip.setPadding(dp(14), dp(8), dp(14), dp(8));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(8);
-            chip.setLayoutParams(lp);
-            chip.setOnClickListener(v -> loadSearch(CATEGORY_QUERIES[idx], CATEGORIES[idx]));
-            chipsRow.addView(chip);
-        }
-        chipsScroll.addView(chipsRow);
-        col.addView(chipsScroll);
-
-        sectionTitle = text("", 18, TEXT, true);
+        sectionTitle = text("", 26, TEXT, true);
         sectionTitle.setPadding(dp(16), dp(4), dp(16), dp(2));
         col.addView(sectionTitle);
 
@@ -351,7 +357,10 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
                 Row r = libraryRows.get(position);
                 if ("playlist".equals(r.kind)) { playlistMenu(r.playlistIndex); return true; }
                 if ("song".equals(r.kind)) { songMenu(r.song); return true; }
-            } else if (mode != 2 && position < currentResults.size()) {
+            } else if (mode == 0 && position < homeRows.size()) {
+                Row r = homeRows.get(position);
+                if ("song".equals(r.kind)) { songMenu(r.song); return true; }
+            } else if (mode == 1 && position < currentResults.size()) {
                 songMenu(currentResults.get(position));
                 return true;
             }
@@ -367,14 +376,16 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         // Navegación inferior
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(SURFACE);
-        nav.setPadding(0, dp(8), 0, dp(10));
+        nav.setBackgroundColor(BG);
+        nav.setPadding(dp(6), dp(8), dp(6), dp(10));
         navHome = navItem("⌂\nInicio", v -> showHome());
         navSearch = navItem("⌕\nBuscar", v -> showSearch());
-        navLibrary = navItem("♥\nBiblioteca", v -> showLibrary());
+        navLibrary = navItem("▦\nTu biblioteca", v -> showLibrary());
+        navCreate = navItem("＋\nCrear", v -> createPlaylistDialog(null));
         nav.addView(navHome, navLp());
         nav.addView(navSearch, navLp());
         nav.addView(navLibrary, navLp());
+        nav.addView(navCreate, navLp());
         col.addView(nav);
 
         root.addView(col, new FrameLayout.LayoutParams(
@@ -401,7 +412,8 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     }
 
     private TextView navItem(String label, View.OnClickListener click) {
-        TextView t = text(label, 13, MUTED, false);
+        TextView t = text(label, 12, MUTED, false);
+        t.setLineSpacing(0, 1.15f);
         t.setGravity(Gravity.CENTER);
         t.setOnClickListener(click);
         return t;
@@ -411,11 +423,11 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(rounded(SURFACE2, 12));
+        bar.setBackground(rounded(Color.parseColor("#2B2B2B"), 10));
         bar.setPadding(dp(10), dp(8), dp(10), dp(8));
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barLp.setMargins(dp(10), dp(4), dp(10), dp(6));
+        barLp.setMargins(dp(8), dp(4), dp(8), dp(4));
         bar.setLayoutParams(barLp);
         bar.setVisibility(View.GONE);
 
@@ -621,13 +633,193 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         navHome.setTextColor(mode == 0 ? TEXT : MUTED);
         navSearch.setTextColor(mode == 1 ? TEXT : MUTED);
         navLibrary.setTextColor(mode == 2 ? TEXT : MUTED);
+        if (navCreate != null) navCreate.setTextColor(MUTED);
+    }
+
+    private void refreshChips() {
+        for (int i = 0; i < chipViews.size(); i++) {
+            TextView chip = chipViews.get(i);
+            boolean active = i == homeChip;
+            chip.setBackground(rounded(active ? ACCENT : SURFACE2, 24));
+            chip.setTextColor(active ? Color.BLACK : TEXT);
+        }
+    }
+
+    private void selectHomeChip(int idx) {
+        homeChip = idx;
+        refreshChips();
+        if (mode != 0) mode = 0;
+        searchRow.setVisibility(View.GONE);
+        sectionTitle.setVisibility(View.GONE);
+        statusText.setVisibility(View.GONE);
+        setNavColors();
+        loadHomeFeed();
+    }
+
+    private void avatarMenu() {
+        String[] items = {"Ajustes de descarga y audio", "Buscar actualizaciones",
+                store.onlyDownloaded() ? "Apagar Solo descargadas" : "Solo descargadas",
+                "Acerca de musicLINE"};
+        new AlertDialog.Builder(this)
+                .setTitle("musicLINE")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) showSettings();
+                    else if (which == 1) Updater.check(this, store, true);
+                    else if (which == 2) toggleOnlyDownloaded();
+                    else showAbout();
+                })
+                .show();
+    }
+
+    private List<Song> dedupeSongs(List<Song> in) {
+        List<Song> out = new ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        if (in != null) for (Song song : in) {
+            if (song != null && song.url != null && seen.add(song.url)) out.add(song);
+        }
+        return out;
+    }
+
+    private List<Song> localHomeSongs() {
+        List<Song> all = new ArrayList<>();
+        all.addAll(store.history());
+        all.addAll(store.favorites());
+        all.addAll(downloadedSongs());
+        return dedupeSongs(all);
+    }
+
+    private List<Song> pickSongs(List<Song> in, int offset, int count,
+                                 java.util.HashSet<String> exclude) {
+        List<Song> out = new ArrayList<>();
+        if (in == null) return out;
+        for (int i = Math.max(0, offset); i < in.size() && out.size() < count; i++) {
+            Song song = in.get(i);
+            if (song != null && !exclude.contains(song.url)) {
+                out.add(song);
+                exclude.add(song.url);
+            }
+        }
+        return out;
+    }
+
+    private Row sectionRow(String subtitle, String title, String section) {
+        Row r = new Row("section", title, section);
+        r.subtitle = subtitle;
+        return r;
+    }
+
+    private void rebuildHomeRows() {
+        homeRows = new ArrayList<>();
+        java.util.HashSet<String> used = new java.util.HashSet<>();
+        List<Song> listen = pickSongs(homeListen, 0, 3, used);
+        List<Song> trend = pickSongs(homeTrend, 0, 3, used);
+        if (trend.size() < 3) trend.addAll(pickSongs(homeTrend, 3, 3 - trend.size(), used));
+        List<Song> rhythm = pickSongs(homeRhythm, 0, 8, used);
+        if (rhythm.size() < 4) rhythm.addAll(pickSongs(homeTrend, 6, 8 - rhythm.size(), used));
+
+        String listenSub = homeChip == 2 ? "Episodios para seguir escuchando"
+                : homeChip == 3 ? "Continúa tu historia"
+                : "Explora una sesión basada en tus gustos musicales";
+        homeRows.add(sectionRow(listenSub, "Escuchar ahora", "listen"));
+        if (listen.isEmpty()) homeRows.add(new Row("header", "Cargando…", "listen"));
+        else for (Song song : listen) homeRows.add(Row.song(song, "listen"));
+
+        String trendSub = homeChip == 2 ? "Podcasts en ascenso que creemos que te gustarán"
+                : homeChip == 3 ? "Audiolibros en ascenso que creemos que te gustarán"
+                : "Canciones en ascenso que creemos que te gustarán";
+        String trendTitle = homeChip == 2 ? "Podcasts que son tendencia para ti"
+                : homeChip == 3 ? "Audiolibros que son tendencia para ti"
+                : "Canciones que son tendencia para ti";
+        homeRows.add(sectionRow(trendSub, trendTitle, "trend"));
+        if (trend.isEmpty()) homeRows.add(new Row("header", "Cargando…", "trend"));
+        else for (Song song : trend) homeRows.add(Row.song(song, "trend"));
+
+        homeRows.add(sectionRow("", homeChip == 2 ? "Para seguir escuchando"
+                : homeChip == 3 ? "Historias para ti" : "Para entrar en ritmo", "rhythm"));
+        Row cards = new Row("cards", "", "rhythm");
+        cards.songs = rhythm;
+        homeRows.add(cards);
+        if (mode == 0) adapter.notifyDataSetChanged();
+    }
+
+    private String[] homeQueries() {
+        String rec = recommendationQuery();
+        if (homeChip == 2) return new String[]{
+                "podcast en español episodios populares",
+                "podcast tendencia español 2026",
+                "podcast historias español populares"};
+        if (homeChip == 3) return new String[]{
+                "audiolibro completo en español",
+                "audiolibros populares español",
+                "audiolibro novela completa español"};
+        if (homeChip == 1) return new String[]{
+                rec != null ? rec : "éxitos música mexicana 2026",
+                "canciones tendencia México 2026",
+                "música para entrenar éxitos en español"};
+        return new String[]{
+                rec != null ? rec : "éxitos música mexicana 2026",
+                "canciones tendencia México podcast audiolibro español",
+                "música para entrar en ritmo éxitos español"};
+    }
+
+    private void loadHomeFeed() {
+        if (store.onlyDownloaded()) {
+            List<Song> local = downloadedSongs();
+            homeListen = local;
+            homeTrend = dedupeSongs(store.history());
+            if (homeTrend.isEmpty()) homeTrend = local;
+            homeRhythm = local;
+            rebuildHomeRows();
+            progress.setVisibility(View.GONE);
+            return;
+        }
+        final int token = ++homeToken;
+        final String[] queries = homeQueries();
+        List<Song> local = (homeChip <= 1) ? localHomeSongs() : new ArrayList<>();
+        List<Song> cachedListen = FastExtractor.cachedSearch(this, queries[0]);
+        homeListen = new ArrayList<>(local);
+        if (cachedListen != null) homeListen.addAll(cachedListen);
+        homeListen = dedupeSongs(homeListen);
+        List<Song> cachedTrend = FastExtractor.cachedSearch(this, queries[1]);
+        List<Song> cachedRhythm = FastExtractor.cachedSearch(this, queries[2]);
+        homeTrend = cachedTrend != null ? cachedTrend : new ArrayList<>();
+        homeRhythm = cachedRhythm != null ? cachedRhythm : new ArrayList<>();
+        rebuildHomeRows();
+        boolean anyLoading = false;
+        for (int i = 0; i < queries.length; i++) {
+            final int slot = i;
+            if (FastExtractor.searchIsFresh(this, queries[i])) continue;
+            anyLoading = true;
+            FastExtractor.search(this, queries[i], new FastExtractor.SearchCallback() {
+                @Override public void onResults(List<Song> songs, boolean fromCache, long ms) {
+                    if (token != homeToken) return;
+                    if (slot == 0) {
+                        List<Song> merged = new ArrayList<>(local);
+                        merged.addAll(songs);
+                        homeListen = dedupeSongs(merged);
+                        FastExtractor.prefetch(MainActivity.this, homeListen, 3);
+                    } else if (slot == 1) homeTrend = songs;
+                    else homeRhythm = songs;
+                    progress.setVisibility(View.GONE);
+                    rebuildHomeRows();
+                }
+                @Override public void onError(Exception e) {
+                    if (token != homeToken) return;
+                    progress.setVisibility(View.GONE);
+                    Diagnostics.logError(MainActivity.this, "inicio", e);
+                    rebuildHomeRows();
+                }
+            });
+        }
+        progress.setVisibility(anyLoading && homeListen.isEmpty() && homeTrend.isEmpty()
+                ? View.VISIBLE : View.GONE);
     }
 
     private void refreshOnlyDownloadedBtn() {
         if (onlyDownloadedBtn == null || store == null) return;
         boolean on = store.onlyDownloaded();
-        onlyDownloadedBtn.setText(on ? "⬇ Solo ✓" : "⬇ Solo");
-        onlyDownloadedBtn.setTextColor(on ? ACCENT2 : MUTED);
+        onlyDownloadedBtn.setText(on ? "⬇✓" : "⬇");
+        onlyDownloadedBtn.setTextColor(on ? ACCENT : MUTED);
     }
 
     private List<Song> downloadedSongs() {
@@ -641,9 +833,21 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     }
 
     private void showOnlyDownloaded(String label) {
+        if (mode == 0) {
+            sectionTitle.setVisibility(View.GONE);
+            statusText.setVisibility(View.GONE);
+            loadHomeFeed();
+            return;
+        }
+        sectionTitle.setVisibility(View.VISIBLE);
+        statusText.setVisibility(View.VISIBLE);
         currentResults = downloadedSongs();
         currentQueryLabel = label;
-        if (mode != 2) sectionTitle.setText(label);
+        if (mode == 1) {
+            sectionTitle.setVisibility(View.VISIBLE);
+            statusText.setVisibility(View.VISIBLE);
+            sectionTitle.setText(label);
+        }
         statusText.setText(currentResults.isEmpty()
                 ? "No hay canciones descargadas listas. Descarga alguna con ⬇."
                 : currentResults.size() + " descargadas · suenan sin internet");
@@ -663,27 +867,28 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         } else if (on) {
             showOnlyDownloaded("Solo descargadas");
         } else {
-            loadSearch(CATEGORY_QUERIES[0], CATEGORIES[0]);
+            mode = 0; loadHomeFeed();
         }
     }
 
     private void showHome() {
         mode = 0;
         searchRow.setVisibility(View.GONE);
-        chipsScroll.setVisibility(store.onlyDownloaded() ? View.GONE : View.VISIBLE);
-        if (store.onlyDownloaded()) {
-            showOnlyDownloaded("Solo descargadas");
-        } else {
-            sectionTitle.setText(currentQueryLabel.isEmpty() ? "Para ti" : currentQueryLabel);
-            adapter.notifyDataSetChanged();
-        }
+        chipsScroll.setVisibility(View.VISIBLE);
+        sectionTitle.setVisibility(View.GONE);
+        statusText.setVisibility(View.GONE);
+        refreshChips();
+        if (homeRows.isEmpty()) loadHomeFeed();
+        else adapter.notifyDataSetChanged();
         setNavColors();
     }
 
     private void showSearch() {
         mode = 1;
         searchRow.setVisibility(View.VISIBLE);
-        chipsScroll.setVisibility(View.GONE);
+        chipsScroll.setVisibility(View.VISIBLE);
+        sectionTitle.setVisibility(View.VISIBLE);
+        statusText.setVisibility(View.VISIBLE);
         if (store.onlyDownloaded()) {
             searchInput.setHint("Buscar en tus descargas");
             showOnlyDownloaded("Buscar en descargas");
@@ -701,7 +906,9 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     private void showLibrary() {
         mode = 2;
         searchRow.setVisibility(View.GONE);
-        chipsScroll.setVisibility(View.GONE);
+        chipsScroll.setVisibility(View.VISIBLE);
+        sectionTitle.setVisibility(View.VISIBLE);
+        statusText.setVisibility(View.VISIBLE);
         sectionTitle.setText("Tu biblioteca");
         libraryRows = new ArrayList<>();
         downloads.scanBroken();
@@ -884,7 +1091,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
         boolean fresh = FastExtractor.searchIsFresh(this, query);
         if (cached != null && !cached.isEmpty()) {
             currentResults = cached;
-            if (mode != 2) {
+            if (mode == 1) {
                 statusText.setText(cached.size() + " canciones · toca una para escucharla"
                         + (fresh ? "" : " · actualizando…"));
                 adapter.notifyDataSetChanged();
@@ -903,7 +1110,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
                 if (token != searchToken) return;
                 progress.setVisibility(View.GONE);
                 currentResults = songs;
-                if (mode != 2) {
+                if (mode == 1) {
                     statusText.setText(songs.isEmpty()
                             ? "No se encontraron canciones. Prueba con otro término."
                             : songs.size() + " canciones · toca una para escucharla");
@@ -1065,6 +1272,21 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     }
 
     private void onRowClicked(int position) {
+        if (mode == 0) {
+            if (position < 0 || position >= homeRows.size()) return;
+            Row row = homeRows.get(position);
+            if (!"song".equals(row.kind)) return;
+            List<Song> songs = new ArrayList<>();
+            int start = 0;
+            for (Row r : homeRows) {
+                if ("song".equals(r.kind) && r.section.equals(row.section)) {
+                    if (r == row) start = songs.size();
+                    songs.add(r.song);
+                }
+            }
+            playSongs(songs, start);
+            return;
+        }
         if (mode == 2) {
             if (position < 0 || position >= libraryRows.size()) return;
             Row row = libraryRows.get(position);
@@ -2048,13 +2270,16 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
     // ================= Adaptador =================
     private class SongAdapter extends BaseAdapter {
         @Override public int getCount() {
+            if (mode == 0) return homeRows.size();
             return mode == 2 ? libraryRows.size() : currentResults.size();
         }
         @Override public Object getItem(int position) {
+            if (mode == 0) return homeRows.get(position);
             return mode == 2 ? libraryRows.get(position) : currentResults.get(position);
         }
         @Override public long getItemId(int position) { return position; }
         @Override public boolean isEnabled(int position) {
+            if (mode == 0) return true;
             if (mode != 2) return true;
             Row r = libraryRows.get(position);
             return !"header".equals(r.kind);
@@ -2062,6 +2287,30 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
+            if (mode == 0) {
+                Row item = homeRows.get(position);
+                if ("section".equals(item.kind)) {
+                    LinearLayout box = new LinearLayout(MainActivity.this);
+                    box.setOrientation(LinearLayout.VERTICAL);
+                    box.setPadding(dp(16), dp(18), dp(16), dp(8));
+                    if (item.subtitle != null && !item.subtitle.isEmpty()) {
+                        TextView sub = text(item.subtitle, 14, MUTED, false);
+                        box.addView(sub);
+                    }
+                    TextView title = text(item.label, 26, TEXT, true);
+                    box.addView(title);
+                    box.setLayoutParams(new AbsListView.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    return box;
+                }
+                if ("cards".equals(item.kind)) return cardsRow(item);
+                if ("header".equals(item.kind)) {
+                    TextView header = text(item.label, 15, MUTED, false);
+                    header.setPadding(dp(16), dp(8), dp(16), dp(12));
+                    return header;
+                }
+                return songRow(item.song, item.section);
+            }
             if (mode == 2) {
                 Row item = libraryRows.get(position);
                 if ("header".equals(item.kind)) {
@@ -2092,6 +2341,49 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
             return songRow(currentResults.get(position), "results");
         }
 
+        private View cardsRow(final Row item) {
+            HorizontalScrollView scroll = new HorizontalScrollView(MainActivity.this);
+            scroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout row = new LinearLayout(MainActivity.this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(dp(16), dp(4), dp(16), dp(18));
+            List<Song> songs = item.songs != null ? item.songs : new ArrayList<>();
+            if (songs.isEmpty()) {
+                row.addView(text("Cargando…", 15, MUTED, false));
+            }
+            for (int i = 0; i < songs.size(); i++) {
+                final int idx = i;
+                final Song song = songs.get(i);
+                LinearLayout card = new LinearLayout(MainActivity.this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(dp(168),
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                cardLp.rightMargin = dp(14);
+                card.setLayoutParams(cardLp);
+                ImageView cover = new ImageView(MainActivity.this);
+                cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                cover.setBackground(rounded(SURFACE2, 6));
+                card.addView(cover, new LinearLayout.LayoutParams(dp(168), dp(168)));
+                loadCover(song, cover);
+                TextView title = text(song.title, 15, TEXT, true);
+                title.setMaxLines(2);
+                title.setEllipsize(TextUtils.TruncateAt.END);
+                title.setPadding(0, dp(8), 0, 0);
+                card.addView(title);
+                TextView artist = text(song.artist, 13, MUTED, false);
+                artist.setSingleLine(true);
+                artist.setEllipsize(TextUtils.TruncateAt.END);
+                card.addView(artist);
+                card.setOnClickListener(v -> playSongs(songs, idx));
+                card.setOnLongClickListener(v -> { songMenu(song); return true; });
+                row.addView(card);
+            }
+            scroll.addView(row);
+            scroll.setLayoutParams(new AbsListView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return scroll;
+        }
+
         private View songRow(final Song song, String section) {
             LinearLayout row = new LinearLayout(MainActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -2100,7 +2392,7 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
 
             ImageView cover = new ImageView(MainActivity.this);
             cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cover.setBackground(rounded(SURFACE2, 8));
+            cover.setBackground(rounded(SURFACE2, 4));
             row.addView(cover, new LinearLayout.LayoutParams(dp(56), dp(56)));
             loadCover(song, cover);
 
@@ -2110,8 +2402,8 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
             PlaybackService svc = PlaybackService.get();
             boolean isCurrent = svc != null && svc.currentSong() != null &&
                     svc.currentSong().url.equals(song.url);
-            TextView title = text((isCurrent ? "♪ " : "") + song.title, 15,
-                    isCurrent ? ACCENT2 : TEXT, isCurrent);
+            TextView title = text((isCurrent ? "♪ " : "") + song.title, 16,
+                    isCurrent ? ACCENT : TEXT, isCurrent);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
             Downloads.Entry entry = downloads.find(song.url);
@@ -2132,14 +2424,15 @@ public class MainActivity extends Activity implements PlaybackService.Listener {
             row.addView(texts, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-            TextView dur = text(song.durationText(), 13, MUTED, false);
-            row.addView(dur);
-
-            TextView dl = text(downloadIcon(song), 19,
-                    entry != null && entry.state == Downloads.ST_DONE ? ACCENT2 : MUTED, true);
-            dl.setPadding(dp(10), dp(8), dp(4), dp(8));
-            dl.setOnClickListener(v -> toggleDownload(song));
-            row.addView(dl);
+            if (mode != 0) {
+                TextView dur = text(song.durationText(), 13, MUTED, false);
+                row.addView(dur);
+                TextView dl = text(downloadIcon(song), 19,
+                        entry != null && entry.state == Downloads.ST_DONE ? ACCENT : MUTED, true);
+                dl.setPadding(dp(10), dp(8), dp(4), dp(8));
+                dl.setOnClickListener(v -> toggleDownload(song));
+                row.addView(dl);
+            }
 
             TextView menu = text("⋮", 20, MUTED, true);
             menu.setPadding(dp(6), dp(8), dp(8), dp(8));

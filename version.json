@@ -1,12 +1,12 @@
 {
   "app": "musicLINE",
-  "versionName": "2.3.0",
-  "versionCode": 5,
-  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.3.0.apk.b64",
-  "sha256": "51ba4fe7fbea81c0b3e49c0eb67d1c7ba903ebaadb0f1dafaccd50498cfe7319",
-  "sizeBytes": 1561859,
-  "changelog": "Arranque mucho más rápido: caché de canciones resueltas, precarga de la siguiente y de los primeros resultados, búsqueda y miniaturas en caché, y calidad de arranque rápido. Conserva offline y la corrección del error -38.",
+  "versionName": "2.4.0",
+  "versionCode": 6,
+  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.4.0.apk.b64",
+  "sha256": "308f570293afdbdba2857ba340bca1401de2b74f3b55cb1872bd3e99ab0a420f",
+  "sizeBytes": 1565955,
+  "changelog": "Nuevo inicio oscuro con avatar D, chips Todas/Música/Podcasts/Audiolibros, Escuchar ahora, tendencias y tarjetas Para entrar en ritmo. Barra Inicio/Buscar/Tu biblioteca/Crear, sin Premium. Conserva offline, velocidad y corrección -38.",
   "mandatory": false,
   "minSupportedVersionCode": 4,
-  "publishedAt": "2026-12-09T22:52:44-06:00"
+  "publishedAt": "2026-12-10T02:03:01-06:00"
 }

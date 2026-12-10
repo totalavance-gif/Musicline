@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 — 2026-12-10
+
+- Nuevo inicio oscuro: avatar circular D y chips Todas / Música / Podcasts / Audiolibros funcionales.
+- Secciones «Escuchar ahora», «Canciones que son tendencia para ti» y tarjetas horizontales «Para entrar en ritmo», con historial, favoritos, descargas y recomendaciones reales.
+- Mini reproductor flotante y barra inferior Inicio / Buscar / Tu biblioteca / Crear. Sin Premium.
+- Ajustes y actualizaciones accesibles desde el avatar D.
+- Conserva offline, playlists, letras, ecualizador, widget, Android Auto, sincronización, diagnóstico, caché/precarga y corrección -38.
+
 ## 2.3.0 — 2026-12-09
 
 - Arranque mucho más rápido: caché de streams resueltos con expiración, deduplicación de extracciones y pool con prioridades.
