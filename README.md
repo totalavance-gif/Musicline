@@ -39,6 +39,10 @@ Para publicar una versión nueva hay que subir el APK/base64, actualizar `versio
 
 Este repositorio incluye manifiesto, Java, recursos XML, `build.sh` y una prueba del actualizador. No incluye jars de dependencias, iconos PNG, APK binario, llaves de firma ni datos personales; por eso el fuente publicado está incompleto para compilar tal cual sin descargar dependencias e iconos. Las dependencias usadas son NewPipeExtractor v0.27.1, nanojson, jsoup, jsr305, protobuf-javalite y Rhino.
 
+## Monitor de NewPipeExtractor
+
+La versión del extractor integrada en musicLINE está registrada en `extractor-version.txt` (actualmente `v0.27.1`). El workflow `.github/workflows/check-newpipe-extractor.yml` revisa a diario (14:17 UTC) la última release de TeamNewPipe/NewPipeExtractor y también se puede correr a mano desde la pestaña Actions. Si sale una versión nueva, crea un issue en este repositorio avisando, sin duplicar avisos ya abiertos. El monitor solo avisa: no actualiza el APK ni `version.json` automáticamente; actualizar el extractor requiere compilar y publicar una nueva musicLINE y luego cambiar `extractor-version.txt`.
+
 ## Licencia
 
 NewPipeExtractor se distribuye bajo la **GNU General Public License v3.0 o posterior**. musicLINE, al usarlo, también se distribuye bajo GPLv3.
