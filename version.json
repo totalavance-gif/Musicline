@@ -1,0 +1,12 @@
+{
+  "app": "musicLINE",
+  "versionName": "2.3.0",
+  "versionCode": 5,
+  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.3.0.apk.b64",
+  "sha256": "51ba4fe7fbea81c0b3e49c0eb67d1c7ba903ebaadb0f1dafaccd50498cfe7319",
+  "sizeBytes": 1561859,
+  "changelog": "Arranque mucho más rápido: caché de canciones resueltas, precarga de la siguiente y de los primeros resultados, búsqueda y miniaturas en caché, y calidad de arranque rápido. Conserva offline y la corrección del error -38.",
+  "mandatory": false,
+  "minSupportedVersionCode": 4,
+  "publishedAt": "2026-12-09T22:52:44-06:00"
+}
