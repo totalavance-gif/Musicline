@@ -1,12 +1,12 @@
 {
   "app": "musicLINE",
-  "versionName": "2.4.1",
-  "versionCode": 7,
-  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.4.1.apk.b64",
-  "sha256": "0b131a72eda2569c4a01bc23e2faafc46520f2991a835281afa50b74e18b21c8",
-  "sizeBytes": 1565955,
-  "changelog": "Cabecera renovada: fuera el avatar D, ahora se ve el nombre musicLINE en morado y el acento principal queda morado. Tocar el nombre abre ajustes y actualizaciones. Conserva todo lo demás, sin Premium.",
+  "versionName": "2.5.0",
+  "versionCode": 8,
+  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.5.0.apk.b64",
+  "sha256": "dc918e7488403153b45c5e203ee8b4896b9c569150dd375aa035211beca8769a",
+  "sizeBytes": 1574147,
+  "changelog": "Interfaz nueva «Líne» azul/morada con onda animada, mini reproductor píldora y barra flotante. Fundido entre canciones configurable, importar y compartir playlists, respaldo automático diario en tu carpeta y Android Auto con búsqueda por voz. Conserva descargas, favoritos y playlists.",
   "mandatory": false,
   "minSupportedVersionCode": 4,
-  "publishedAt": "2026-12-10T02:23:57-06:00"
+  "publishedAt": "2026-12-13T15:50:25-06:00"
 }
