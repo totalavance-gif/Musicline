@@ -205,6 +205,18 @@ public class Store {
     }
     public long lastSyncAt() { return prefs.getLong("last_sync_at", 0); }
     public void setLastSyncAt(long v) { prefs.edit().putLong("last_sync_at", v).apply(); }
+    public int crossfadeSeconds() { return prefs.getInt("crossfade_seconds", 3); }
+    public void setCrossfadeSeconds(int v) { prefs.edit().putInt("crossfade_seconds", v).apply(); }
+    public int themeVariant() { return prefs.getInt("theme_variant", 0); }
+    public void setThemeVariant(int v) { prefs.edit().putInt("theme_variant", v).apply(); }
+    public boolean reduceAnimations() { return prefs.getBoolean("reduce_animations", false); }
+    public void setReduceAnimations(boolean v) {
+        prefs.edit().putBoolean("reduce_animations", v).apply();
+    }
+    public boolean autoBackup() { return prefs.getBoolean("auto_backup", true); }
+    public void setAutoBackup(boolean v) { prefs.edit().putBoolean("auto_backup", v).apply(); }
+    public long lastAutoBackupAt() { return prefs.getLong("last_auto_backup_at", 0); }
+    public void setLastAutoBackupAt(long v) { prefs.edit().putLong("last_auto_backup_at", v).apply(); }
     public long lastSyncExportedAt() { return prefs.getLong("last_sync_exported_at", 0); }
     public void setLastSyncExportedAt(long v) {
         prefs.edit().putLong("last_sync_exported_at", v).apply();
@@ -275,6 +287,10 @@ public class Store {
         settings.put("stream_quality", streamQuality());
         settings.put("prefetch_enabled", prefetchEnabled());
         settings.put("prefetch_wifi_only", prefetchWifiOnly());
+        settings.put("crossfade_seconds", crossfadeSeconds());
+        settings.put("auto_backup", autoBackup());
+        settings.put("theme_variant", themeVariant());
+        settings.put("reduce_animations", reduceAnimations());
         root.put("settings", settings);
         return root.toString(2);
     }
@@ -325,6 +341,10 @@ public class Store {
                     .putInt("stream_quality", clamp(settings.optInt("stream_quality", 1), 0, 2))
                     .putBoolean("prefetch_enabled", settings.optBoolean("prefetch_enabled", true))
                     .putBoolean("prefetch_wifi_only", settings.optBoolean("prefetch_wifi_only", false))
+                    .putInt("crossfade_seconds", clamp(settings.optInt("crossfade_seconds", 3), 0, 8))
+                    .putBoolean("auto_backup", settings.optBoolean("auto_backup", true))
+                    .putInt("theme_variant", clamp(settings.optInt("theme_variant", 0), 0, 3))
+                    .putBoolean("reduce_animations", settings.optBoolean("reduce_animations", false))
                     .apply();
         }
         long exportedAt = root.optLong("exportedAt", 0);

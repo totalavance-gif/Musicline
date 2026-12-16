@@ -129,6 +129,9 @@ public class PlaybackService extends Service {
     }
 
     private MediaPlayer player;
+    private MediaPlayer fadeOutPlayer;
+    private int crossfadeForGeneration = -1;
+    private boolean crossfadeInVolume = false;
     private FileInputStream localInput;
     private final Handler main = new Handler(Looper.getMainLooper());
     private List<Song> queue = new ArrayList<>();
@@ -170,6 +173,7 @@ public class PlaybackService extends Service {
                 int pos = queryPositionSafely();
                 if (pos >= 0) cachedPositionMs = pos;
                 tickerTicks++;
+                maybeCrossfade(pos);
                 if (tickerTicks % 3 == 0) saveSession();
                 if (tickerTicks % 5 == 0) {
                     updateMediaSession();
@@ -340,6 +344,7 @@ public class PlaybackService extends Service {
     }
 
     public void seekTo(int ms) {
+        cancelCrossfade();
         int target = Math.max(0, ms);
         int dur = durationMs();
         if (dur > 0) target = Math.min(target, dur);
@@ -386,6 +391,10 @@ public class PlaybackService extends Service {
 
     public void pausePlayback() {
         wantPlay = false;
+        if (fadeOutPlayer != null) {
+            try { fadeOutPlayer.pause(); } catch (Exception ignored) {}
+            releaseFadeOut(fadeOutPlayer);
+        }
         if (state == State.PLAYING && player != null) {
             int pos = queryPositionSafely();
             if (pos >= 0) cachedPositionMs = pos;
@@ -534,6 +543,62 @@ public class PlaybackService extends Service {
         notifyState();
     }
 
+    /** Fundido: arranca la siguiente mientras la actual baja de volumen. */
+    private void maybeCrossfade(int posMs) {
+        if (store == null || state != State.PLAYING || player == null) return;
+        int secs = store.crossfadeSeconds();
+        if (secs <= 0 || crossfadeForGeneration == generation) return;
+        if (isShuffle() || repeatMode() == 2) return;
+        int dur = durationMs();
+        if (dur <= 0 || posMs <= 0) return;
+        int nextIdx = index + 1 < queue.size() ? index + 1
+                : (repeatMode() == 1 && queue.size() > 1 ? 0 : -1);
+        if (nextIdx < 0) return;
+        int remaining = dur - posMs;
+        if (remaining > secs * 1000 || remaining < 400) return;
+        crossfadeForGeneration = generation;
+        MediaPlayer old = player;
+        player = null;
+        playerGeneration = -1;
+        fadeOutPlayer = old;
+        try {
+            old.setOnPreparedListener(null);
+            old.setOnCompletionListener(null);
+            old.setOnErrorListener(null);
+        } catch (Exception ignored) {}
+        final long fadeMs = Math.max(600, remaining);
+        final long started = System.currentTimeMillis();
+        Runnable fade = new Runnable() {
+            @Override public void run() {
+                float t = Math.min(1f, (System.currentTimeMillis() - started)
+                        / (float) fadeMs);
+                try { old.setVolume(1f - t, 1f - t); } catch (Exception ignored) {}
+                if (t < 1f && fadeOutPlayer == old) {
+                    main.postDelayed(this, 120);
+                } else {
+                    releaseFadeOut(old);
+                }
+            }
+        };
+        main.post(fade);
+        crossfadeInVolume = true;
+        index = nextIdx;
+        cachedPositionMs = 0;
+        playCurrent(0, true, true);
+    }
+
+    private void releaseFadeOut(MediaPlayer old) {
+        if (fadeOutPlayer == old) fadeOutPlayer = null;
+        if (old == null) return;
+        try { old.stop(); } catch (Exception ignored) {}
+        try { old.release(); } catch (Exception ignored) {}
+    }
+
+    private void cancelCrossfade() {
+        if (fadeOutPlayer != null) releaseFadeOut(fadeOutPlayer);
+        crossfadeInVolume = false;
+    }
+
     public void togglePlayPause() {
         if (currentSong() == null) return;
         if (state == State.PLAYING) {
@@ -646,6 +711,7 @@ public class PlaybackService extends Service {
     }
 
     public void stopPlayback() {
+        cancelCrossfade();
         generation++;
         wantPlay = false;
         state = State.STOPPED;
@@ -819,6 +885,26 @@ public class PlaybackService extends Service {
                         notifyError("Otra app está usando el audio. Toca reproducir otra vez.");
                     } else {
                         try {
+                            if (crossfadeInVolume) {
+                                crossfadeInVolume = false;
+                                try { prepared.setVolume(0.15f, 0.15f); }
+                                catch (Exception ignored) {}
+                                final long started = System.currentTimeMillis();
+                                final int fadeSecs = store != null
+                                        ? Math.max(1, store.crossfadeSeconds()) : 3;
+                                Runnable ramp = new Runnable() {
+                                    @Override public void run() {
+                                        float t = Math.min(1f,
+                                                (System.currentTimeMillis() - started)
+                                                / (fadeSecs * 1000f));
+                                        float v = 0.15f + 0.85f * t;
+                                        try { prepared.setVolume(v, v); }
+                                        catch (Exception ignored) {}
+                                        if (t < 1f) main.postDelayed(this, 150);
+                                    }
+                                };
+                                main.postDelayed(ramp, 150);
+                            }
                             prepared.start();
                             state = State.PLAYING;
                             Diagnostics.logTiming(this, "primer audio",
@@ -864,6 +950,7 @@ public class PlaybackService extends Service {
                 }
                 return true;
             });
+            try { mp.setVolume(1f, 1f); } catch (Exception ignored) {}
             mp.prepareAsync();
             updateMediaSession();
             updateNotification();

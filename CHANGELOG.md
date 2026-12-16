@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.6.0 — 2026-12-15
+
+- Interfaz en negro con verde en toda la app (fondo negro, tarjetas oscuras, acento verde vivo), sustituyendo el azul/morado/cian.
+- Saludo principal solo «Buenos días» (6:00–11:59), «Buenas tardes» (12:00–19:59) o «Buenas noches» según la hora local, sin nombre ni subtítulo.
+- Inicio dinámico: «Seguir escuchando» en tarjetas horizontales, «Para ti» y «Sonando ahora», con entrada escalonada ligera.
+- Ecualizador animado de 5 barras en la canción que suena y en el mini reproductor; se congela al pausar.
+- Mini reproductor píldora con borde verde y gesto de deslizar para anterior/siguiente; barra inferior flotante con píldora verde en la pestaña activa.
+- Reproductor en negro/verde con onda animada, progreso verde y Favorito/Cola/Letra alcanzables.
+- Letra tipo karaoke: línea actual grande, en blanco sobre verde oscuro, con desplazamiento suave automático.
+- Temas verdes en Ajustes (Negro y verde principal, Verde neón, Verde bosque, Menta) y opción «Reducir animaciones».
+- Conserva reproducción, offline, playlists, favoritos, historial, widget, Android Auto, respaldo SAF y actualizador; mismo paquete y firma, instalable encima.
+
+## 2.5.0 — 2026-12-13
+
+- Interfaz «Líne» azul/morada con onda animada, mini reproductor píldora y barra flotante.
+- Fundido entre canciones configurable, importar/compartir playlists, respaldo automático diario SAF y Android Auto con búsqueda por voz.
+
 ## 2.4.1 — 2026-12-10
 
 - Cabecera renovada: se quita el avatar circular D y se muestra el nombre «musicLINE» en morado.

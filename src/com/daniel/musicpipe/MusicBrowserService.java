@@ -26,6 +26,7 @@ public class MusicBrowserService extends MediaBrowserService {
     private static final String FAVORITES = "favorites";
     private static final String PLAYLISTS = "playlists";
     private MediaSession session;
+    private static List<Song> lastSearch = new ArrayList<>();
 
     @Override
     public void onCreate() {
@@ -40,6 +41,15 @@ public class MusicBrowserService extends MediaBrowserService {
             @Override public void onPlayFromMediaId(String mediaId, Bundle extras) {
                 playFromMediaId(mediaId);
             }
+            @Override public void onPlayFromSearch(String query, Bundle extras) {
+                searchSongs(query, songs -> {
+                    if (!songs.isEmpty()) {
+                        PlaybackService.playExternalQueue(
+                                MusicBrowserService.this, songs, 0);
+                        updateSessionState();
+                    }
+                });
+            }
         });
         session.setActive(true);
         setSessionToken(session.getSessionToken());
@@ -50,6 +60,7 @@ public class MusicBrowserService extends MediaBrowserService {
     public BrowserRoot onGetRoot(String clientPackageName, int clientUid, Bundle rootHints) {
         Bundle extras = new Bundle();
         extras.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
+        extras.putBoolean("android.media.browse.SEARCH_SUPPORTED", true);
         return new BrowserRoot(ROOT, extras);
     }
 
@@ -83,6 +94,59 @@ public class MusicBrowserService extends MediaBrowserService {
             Diagnostics.logError(this, "Android Auto", e);
         }
         result.sendResult(items);
+    }
+
+    public void onSearch(String query, Bundle extras,
+                         Result<List<MediaBrowser.MediaItem>> result) {
+        result.detach();
+        searchSongs(query, songs -> {
+            List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            addSongs(items, "search", songs);
+            result.sendResult(items);
+        });
+    }
+
+    private interface SearchDone { void done(List<Song> songs); }
+
+    /** Busca primero en lo local y, si hay red, también en YouTube. */
+    private void searchSongs(String query, SearchDone done) {
+        String q = query == null ? "" : query.trim();
+        List<Song> local = new ArrayList<>();
+        String needle = q.toLowerCase(java.util.Locale.ROOT);
+        List<Song> pool = new ArrayList<>();
+        Store store = new Store(this);
+        pool.addAll(store.favorites());
+        pool.addAll(downloadedSongs());
+        pool.addAll(store.history());
+        for (Store.Playlist pl : store.playlists()) pool.addAll(pl.songs);
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (Song song : pool) {
+            if (!seen.add(song.url)) continue;
+            if (needle.isEmpty() || (song.title + " " + song.artist)
+                    .toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                local.add(song);
+            }
+        }
+        if (q.isEmpty() || !FastExtractor.hasNetwork(this)) {
+            lastSearch = local;
+            done.done(local);
+            return;
+        }
+        PlaybackService.ensureExtractor();
+        FastExtractor.search(this, q, new FastExtractor.SearchCallback() {
+            @Override public void onResults(List<Song> songs, boolean fromCache, long ms) {
+                List<Song> merged = new ArrayList<>(local);
+                java.util.HashSet<String> urls = new java.util.HashSet<>();
+                for (Song song : merged) urls.add(song.url);
+                for (Song song : songs) if (urls.add(song.url)) merged.add(song);
+                lastSearch = merged;
+                done.done(merged);
+            }
+            @Override public void onError(Exception e) {
+                lastSearch = local;
+                done.done(local);
+            }
+        });
     }
 
     private MediaBrowser.MediaItem category(String id, String title, String subtitle) {
@@ -128,7 +192,9 @@ public class MusicBrowserService extends MediaBrowserService {
         String parentId = mediaId.substring(0, marker);
         int index = parseInt(mediaId.substring(marker + ":song:".length()), -1);
         List<Song> songs;
-        if (DOWNLOADS.equals(parentId)) {
+        if ("search".equals(parentId)) {
+            songs = lastSearch;
+        } else if (DOWNLOADS.equals(parentId)) {
             songs = downloadedSongs();
         } else if (FAVORITES.equals(parentId)) {
             songs = new Store(this).favorites();
@@ -174,7 +240,8 @@ public class MusicBrowserService extends MediaBrowserService {
             long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                     | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
                     | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP
-                    | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID;
+                    | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID
+                    | PlaybackState.ACTION_PLAY_FROM_SEARCH;
             session.setPlaybackState(new PlaybackState.Builder()
                     .setActions(actions)
                     .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,

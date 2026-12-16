@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
  */
 public final class SyncManager {
     public static final String FILE_NAME = "musicline-sync.json";
+    public static final String BACKUP_NAME = "musicline-respaldo-auto.json";
 
     private SyncManager() {}
 
@@ -50,6 +51,90 @@ public final class SyncManager {
     public static void syncAutomatically(Context context, Store store) {
         if (!hasFolder(store)) return;
         run(context, store, false, null);
+    }
+
+    /** Respaldo automático diario en la carpeta SAF; sin carpeta no hace nada. */
+    public static void autoBackupIfDue(Context context, Store store) {
+        if (store == null || !store.autoBackup() || !hasFolder(store)) return;
+        long now = System.currentTimeMillis();
+        if (now - store.lastAutoBackupAt() < 24L * 60 * 60 * 1000) return;
+        new Thread(() -> {
+            try {
+                writeNamedFile(context, store, BACKUP_NAME, store.exportJson());
+                store.setLastAutoBackupAt(now);
+            } catch (Exception e) {
+                Diagnostics.logError(context, "respaldo automático", e);
+            }
+        }, "musicline-auto-backup").start();
+    }
+
+    public static void restoreAutoBackup(Context context, Store store, Callback callback) {
+        if (!hasFolder(store)) {
+            if (callback != null) callback.onError(
+                    "Primero elige una carpeta: ahí vive el respaldo automático.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                String json = readNamedFile(context, store, BACKUP_NAME);
+                if (json == null) json = readNamedFile(context, store, FILE_NAME);
+                if (json == null) {
+                    if (callback != null) callback.onError(
+                            "Aún no hay respaldo automático en esa carpeta.");
+                    return;
+                }
+                String summary = store.importJson(json);
+                if (callback != null) callback.onDone("Respaldo restaurado ✓: " + summary);
+            } catch (Exception e) {
+                Diagnostics.logError(context, "restaurar respaldo", e);
+                if (callback != null) callback.onError(
+                        "No se pudo restaurar. Revisa el permiso de la carpeta.");
+            }
+        }, "musicline-restore-backup").start();
+    }
+
+    private static Uri findFile(Context context, Store store, String name) throws Exception {
+        Uri treeUri = Uri.parse(store.syncTreeUri());
+        ContentResolver resolver = context.getContentResolver();
+        String treeId = DocumentsContract.getTreeDocumentId(treeUri);
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeId);
+        try (Cursor cursor = resolver.query(childrenUri, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null) while (cursor.moveToNext()) {
+                if (name.equals(cursor.getString(1))) {
+                    return DocumentsContract.buildDocumentUriUsingTree(
+                            treeUri, cursor.getString(0));
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void writeNamedFile(Context context, Store store, String name,
+                                       String content) throws Exception {
+        Uri fileUri = findFile(context, store, name);
+        ContentResolver resolver = context.getContentResolver();
+        if (fileUri == null) {
+            Uri treeUri = Uri.parse(store.syncTreeUri());
+            Uri parent = DocumentsContract.buildDocumentUriUsingTree(
+                    treeUri, DocumentsContract.getTreeDocumentId(treeUri));
+            fileUri = DocumentsContract.createDocument(
+                    resolver, parent, "application/json", name);
+            if (fileUri == null) throw new IllegalStateException("sin archivo");
+        }
+        try (OutputStream out = resolver.openOutputStream(fileUri, "wt")) {
+            if (out == null) throw new IllegalStateException("sin salida");
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+        }
+    }
+
+    private static String readNamedFile(Context context, Store store, String name)
+            throws Exception {
+        Uri fileUri = findFile(context, store, name);
+        if (fileUri == null) return null;
+        return readText(context.getContentResolver(), fileUri);
     }
 
     private static void run(Context context, Store store, boolean manual, Callback callback) {

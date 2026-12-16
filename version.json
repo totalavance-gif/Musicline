@@ -1,12 +1,12 @@
 {
   "app": "musicLINE",
-  "versionName": "2.5.0",
-  "versionCode": 8,
-  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.5.0.apk.b64",
-  "sha256": "dc918e7488403153b45c5e203ee8b4896b9c569150dd375aa035211beca8769a",
-  "sizeBytes": 1574147,
-  "changelog": "Interfaz nueva «Líne» azul/morada con onda animada, mini reproductor píldora y barra flotante. Fundido entre canciones configurable, importar y compartir playlists, respaldo automático diario en tu carpeta y Android Auto con búsqueda por voz. Conserva descargas, favoritos y playlists.",
+  "versionName": "2.6.0",
+  "versionCode": 9,
+  "apkUrl": "https://raw.githubusercontent.com/totalavance-gif/musicline/main/releases/musicline-2.6.0.apk.b64",
+  "sha256": "3502bdd295d49259c26497b3b6f080fb39830ae2315915abcca39107f1253ac2",
+  "sizeBytes": 1578243,
+  "changelog": "Interfaz nueva en negro con verde: saludo «Buenos días / Buenas tardes / Buenas noches» según la hora, inicio dinámico con Seguir escuchando y Para ti, ecualizador animado, mini reproductor deslizable para cambiar de canción, letra tipo karaoke y temas verdes con opción de reducir animaciones. Conserva descargas, favoritos, playlists e historial.",
   "mandatory": false,
   "minSupportedVersionCode": 4,
-  "publishedAt": "2026-12-13T15:50:25-06:00"
+  "publishedAt": "2026-12-15T23:02:57-06:00"
 }

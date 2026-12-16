@@ -40,7 +40,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Toca para abrir"
-            android:textColor="#B3B3BC"
+            android:textColor="#A7C4B2"
             android:textSize="13sp" />
     </LinearLayout>
 

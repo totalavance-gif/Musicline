@@ -4,19 +4,30 @@ App Android personal para buscar y escuchar música, con interfaz oscura tipo ap
 
 ## Versión actual
 
-- **musicLINE 2.4.1** (`versionCode 7`)
+- **musicLINE 2.6.0** (`versionCode 9`)
 - Paquete interno: `com.daniel.musicpipe`
 - Android mínimo: 8.0 (`minSdk 26`)
-- Tamaño APK: 1565955 bytes
-- SHA-256 APK: `0b131a72eda2569c4a01bc23e2faafc46520f2991a835281afa50b74e18b21c8`
+- Tamaño APK: 1578243 bytes
+- SHA-256 APK: `3502bdd295d49259c26497b3b6f080fb39830ae2315915abcca39107f1253ac2`
 
 ## Actualizaciones dentro de la app
 
-La app consulta `version.json` en la raíz de este repositorio. El campo `apkUrl` apunta a `releases/musicline-2.4.1.apk.b64`, un APK codificado en base64 porque la publicación se hace con herramientas de texto. musicLINE lo descarga, lo decodifica en streaming, verifica SHA-256, paquete y versión, y abre el instalador de Android. Android siempre pide confirmación del usuario; no hay instalación silenciosa.
+La app consulta `version.json` en la raíz de este repositorio. El campo `apkUrl` apunta a `releases/musicline-2.6.0.apk.b64`, un APK codificado en base64 porque la publicación se hace con herramientas de texto. musicLINE lo descarga, lo decodifica en streaming, verifica SHA-256, paquete y versión, y abre el instalador de Android. Android siempre pide confirmación del usuario; no hay instalación silenciosa.
 
 Nota de nombre de repo: la v2.2.0 instalada consulta `raw.githubusercontent.com/totalavance-gif/musicline/main/version.json` en minúsculas, aunque el repo se llama `Musicline`. Tras subir hay que verificar que la URL en minúsculas responda 200; si no, la app instalada no detectará la actualización.
 
 Para publicar una versión nueva hay que subir el APK/base64, actualizar `version.json` con `versionName`, `versionCode`, `apkUrl`, `sha256`, `sizeBytes`, `changelog`, `mandatory`, `minSupportedVersionCode` y `publishedAt`, conservando el mismo paquete y la misma firma para actualizar encima.
+
+## Novedades 2.6.0 — negro con verde
+
+- Interfaz en negro con verde, saludo «Buenos días / Buenas tardes / Buenas noches» según la hora (solo el saludo).
+- Inicio dinámico con Seguir escuchando, Para ti y Sonando ahora; ecualizador animado y entrada escalonada ligera.
+- Mini reproductor deslizable para anterior/siguiente, barra inferior con píldora verde, letra tipo karaoke.
+- Temas verdes y opción de reducir animaciones en Ajustes.
+
+## Novedades 2.5.0
+
+- Interfaz «Líne» azul/morada, fundido configurable, importar/compartir playlists, respaldo automático SAF y Android Auto con búsqueda por voz.
 
 ## Novedades 2.4.1 — cabecera musicLINE
 
